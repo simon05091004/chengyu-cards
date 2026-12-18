@@ -392,12 +392,16 @@ HTML_TEMPLATE = r"""<!doctype html>
       const list = IDIOMS.成語 || [];
       if (!list.length) return [];
       // 今日成語的決定方式，依序：
-      //   1. 頂層「今日序號」（1 起算）——手動釘住某一則，優先權最高
-      //   2. 頂層「今日編號」（例如 "L01-02"）
-      //   3. 頂層「自動推進」——從起始日算起，每過一個上課日往後推一則
-      //   4. 都沒設就用陣列最後一筆
+      //   1. 頂層「指定」——某幾天單獨指定播哪一則（補課、插播用），優先權最高
+      //   2. 頂層「今日序號」（1 起算）——長期釘住某一則
+      //   3. 頂層「今日編號」（例如 "L01-02"）
+      //   4. 頂層「自動推進」——從起始日算起，每過一個上課日往後推一則
+      //   5. 都沒設就用陣列最後一筆
       let todayIdx = -1;
-      if (IDIOMS.今日序號) {
+      const 今天 = dateStr(new Date());
+      if (IDIOMS.指定 && IDIOMS.指定[今天]) {
+        todayIdx = IDIOMS.指定[今天] - 1;
+      } else if (IDIOMS.今日序號) {
         todayIdx = IDIOMS.今日序號 - 1;
       } else if (IDIOMS.今日編號) {
         todayIdx = list.findIndex(function(x){ return x.編號===IDIOMS.今日編號; });
@@ -624,7 +628,10 @@ def main():
 
     def 當日序號(d):
         """回傳該日要播的陣列索引（0 起算）"""
-        if idioms.get("今日序號"):
+        指定 = (idioms.get("指定") or {}).get(d.isoformat())
+        if 指定:
+            i = 指定 - 1
+        elif idioms.get("今日序號"):
             i = idioms["今日序號"] - 1
         elif idioms.get("今日編號"):
             i = next((j for j, x in enumerate(成語們) if x["編號"] == idioms["今日編號"]), total - 1)
